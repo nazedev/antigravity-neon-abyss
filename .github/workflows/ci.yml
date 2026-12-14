@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate Scripts, Theme & Security
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate JavaScript syntax & loader resilience
+        shell: pwsh
+        run: |
+          node --check patch/neonAbyssTheme.js
+          node --check theme/neon-abyss-fx.js
+          node -e "const m = require('./patch/neonAbyssTheme.js'); if (typeof m.attachNeonAbyssTheme !== 'function') process.exit(1); m.attachNeonAbyssTheme(null); m.attachNeonAbyssTheme({});"
+
+      - name: Validate PowerShell scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($ps in @('install.ps1', 'uninstall.ps1', 'set-background.ps1', 'config.ps1')) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $ps).Path, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              throw "PowerShell syntax error in ${ps}: $($errors -join '; ')"
+            }
+            Write-Host "PowerShell syntax OK: $ps"
+          }
+
+      - name: Validate config.json & CSS structure
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cfg = Get-Content config.json -Raw | ConvertFrom-Json
+          $required = @(
+            'backgroundImage', 'backgroundDim', 'panelOpacity',
+            'ambientCreature', 'creatureCount', 'enableCursorParticles',
+            'enableClickFish', 'maxFish', 'neonColor', 'targetFps'
+          )
+          foreach ($key in $required) {
+            if ($null -eq $cfg.PSObject.Properties[$key]) {
+              throw "Missing required key in config.json: $key"
+            }
+          }
+          $css = Get-Content theme/neon-abyss.css -Raw
+          if ($css -notmatch '@layer\s+na-theme') {
+            throw "theme/neon-abyss.css must declare @layer na-theme"
+          }
+          $openBraces = ([regex]::Matches($css, '\{')).Count
+          $closeBraces = ([regex]::Matches($css, '\}')).Count
+          if ($openBraces -ne $closeBraces) {
+            throw "Unbalanced CSS braces: {=$openBraces vs }=$closeBraces"
+          }
+          Write-Host "config.json and neon-abyss.css validated."
+
+      - name: Security check (zero network & no dynamic code execution)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $forbidden = 'https?://|wss?://|fetch\(|XMLHttpRequest|WebSocket|child_process|eval\(|new Function|sendBeacon'
+          $hits = Select-String -Path 'patch/neonAbyssTheme.js', 'theme/neon-abyss-fx.js' -Pattern $forbidden
+          if ($hits) {
+            $hits | Format-Table Filename, LineNumber, Line -AutoSize
+            throw "Forbidden network or dynamic execution pattern detected."
+          }
+          Write-Host "Security check passed: zero external network calls or eval patterns."
+
+      - name: Verify README screenshot assets exist
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $readme = Get-Content README.md -Raw
+          $matches = [regex]::Matches($readme, '\(assets/([^)]+)\)')
+          foreach ($m in $matches) {
+            $rel = 'assets/' + [System.Uri]::UnescapeDataString($m.Groups[1].Value)
+            if (-not (Test-Path $rel)) {
+              throw "Broken README asset link: $rel"
+            }
+            Write-Host "Verified asset: $rel"
+          }
