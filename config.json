@@ -1,0 +1,12 @@
+{
+  "backgroundImage": "auto",
+  "backgroundDim": 0.42,
+  "panelOpacity": 0.25,
+  "ambientCreature": "jellyfish",
+  "creatureCount": 5,
+  "enableCursorParticles": true,
+  "enableClickFish": true,
+  "maxFish": 12,
+  "neonColor": "#00d8ff",
+  "targetFps": 60
+}
