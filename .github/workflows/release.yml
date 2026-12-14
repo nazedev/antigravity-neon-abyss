@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-release:
+    name: Build Release Archive
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Package release ZIP
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $stage = "release-stage/antigravity-neon-abyss-$tag"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          $files = @(
+            'install.bat', 'install.ps1',
+            'uninstall.bat', 'uninstall.ps1',
+            'set-background.bat', 'set-background.ps1',
+            'config.bat', 'config.ps1',
+            'config.json', 'preview.html', 'README.md'
+          )
+          foreach ($f in $files) {
+            if (Test-Path $f) { Copy-Item $f $stage -Force }
+          }
+          Copy-Item 'patch' (Join-Path $stage 'patch') -Recurse -Force
+          Copy-Item 'theme' (Join-Path $stage 'theme') -Recurse -Force
+
+          $zipName = "antigravity-neon-abyss-$tag.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zipName -Force
+          Write-Host "Created archive: $zipName"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: antigravity-neon-abyss-*.zip
