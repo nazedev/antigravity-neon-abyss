@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Abyss — Interactive Theme Preview</title>
+  <link rel="stylesheet" href="./theme/neon-abyss.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #eaf6ff;
+      user-select: none;
+    }
+    #root {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      color: var(--na-neon);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--na-neon);
+      box-shadow: 0 0 10px var(--na-neon);
+    }
+    .ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #b4d5eb;
+    }
+    .ctrl select, .ctrl input[type="range"], .ctrl button, .ctrl label.btn {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--na-neon-border);
+      background: rgba(10, 22, 42, 0.72);
+      color: #eaf6ff;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .ctrl label.btn {
+      display: block;
+      text-align: center;
+      border-color: var(--na-neon-border-strong);
+      color: var(--na-neon);
+    }
+    .ctrl label.btn:hover, .ctrl button:hover {
+      background: rgba(0, 216, 255, 0.14);
+    }
+    .main {
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+    }
+    .card {
+      width: min(620px, 100%);
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 22px 24px;
+    }
+    .card h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: #eaf6ff;
+    }
+    .card p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #bdd8ec;
+    }
+    .hint {
+      font-size: 12.5px;
+      color: var(--na-neon);
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <aside class="sidebar">
+      <div class="brand"><span class="dot"></span>NEON ABYSS</div>
+
+      <div class="ctrl">
+        <span>Ambient Creature</span>
+        <select id="selCreature">
+          <option value="jellyfish" selected>Neon Blue Jellyfish</option>
+          <option value="birds">Neon Blue Flying Birds</option>
+          <option value="both">Both (Jellyfish &amp; Birds)</option>
+          <option value="none">Disabled</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <span>Panel Opacity: <b id="lblAlpha">0.68</b></span>
+        <input id="rngAlpha" type="range" min="0.25" max="0.90" step="0.02" value="0.68" />
+      </div>
+
+      <div class="ctrl">
+        <span>Background Dim Overlay: <b id="lblDim">0.42</b></span>
+        <input id="rngDim" type="range" min="0.00" max="0.80" step="0.02" value="0.42" />
+      </div>
+
+      <div class="ctrl">
+        <label class="btn" for="fileBg">Test Custom Wallpaper...</label>
+        <input id="fileBg" type="file" accept="image/*" hidden />
+        <button id="btnClearBg" type="button">Reset to Default Gradient</button>
+      </div>
+
+      <div class="hint" style="margin-top:auto;">
+        Move your cursor to emit subtle neon particles.<br/>
+        Click anywhere on screen to spawn a swimming neon fish.
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="card">
+        <h1>Antigravity Theme Preview — Neon Abyss</h1>
+        <p>
+          Interactive simulation of translucent panels over a custom background featuring
+          <b>bioluminescent neon-blue jellyfish or birds</b>, <b>motion-only cursor particles</b>,
+          and <b>click-to-spawn swimming neon fish</b>.
+        </p>
+        <p class="hint">
+          Click anywhere on the viewport to spawn a fish and test the particle trail.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    window.__NA_CONFIG = {
+      ambientCreature: "jellyfish",
+      creatureCount: 5,
+      enableCursorParticles: true,
+      enableClickFish: true,
+      maxFish: 12,
+      neonColor: "#00d8ff",
+      targetFps: 60
+    };
+  </script>
+  <script id="fxScript" src="./theme/neon-abyss-fx.js"></script>
+  <script>
+    function reloadFx() {
+      const old = document.getElementById("fxScript");
+      if (old) old.remove();
+      const s = document.createElement("script");
+      s.id = "fxScript";
+      s.src = "./theme/neon-abyss-fx.js?t=" + Date.now();
+      document.body.appendChild(s);
+    }
+
+    document.getElementById("selCreature").addEventListener("change", (e) => {
+      window.__NA_CONFIG.ambientCreature = e.target.value;
+      reloadFx();
+    });
+
+    document.getElementById("rngAlpha").addEventListener("input", (e) => {
+      document.getElementById("lblAlpha").textContent = e.target.value;
+      document.documentElement.style.setProperty("--na-panel-alpha", e.target.value);
+    });
+
+    document.getElementById("rngDim").addEventListener("input", (e) => {
+      document.getElementById("lblDim").textContent = e.target.value;
+      document.documentElement.style.setProperty("--na-bg-dim", e.target.value);
+    });
+
+    document.getElementById("fileBg").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.documentElement.style.setProperty("--na-bg-image", `url("${reader.result}")`);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btnClearBg").addEventListener("click", () => {
+      document.documentElement.style.setProperty("--na-bg-image", "none");
+    });
+  </script>
+</body>
+</html>
